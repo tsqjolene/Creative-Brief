@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Campaign Brief</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root{
+    --ink:#1B2430;
+    --ink-soft:#4B5670;
+    --paper:#F6F3EC;
+    --paper-alt:#EDE8DC;
+    --rule:#CFC7B0;
+    --card:#FFFFFF;
+    --red:#B23A2E;
+    --red-soft:#F5E1DD;
+    --green:#2F6A4F;
+    --green-soft:#DEEAE2;
+    --amber:#B9852B;
+    --amber-soft:#F3E7CE;
+    --font-display:'Work Sans',sans-serif;
+    --font-body:'Work Sans',sans-serif;
+    --font-mono:'IBM Plex Mono',monospace;
+    --radius:4px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--font-body);
+    -webkit-font-smoothing:antialiased;
+  }
+  button, input, textarea, select{ font-family:inherit; font-size:inherit; color:inherit; }
+  a{ color:inherit; }
+
+  :focus-visible{
+    outline:2px solid var(--ink);
+    outline-offset:2px;
+  }
+
+  .shell{
+    display:grid;
+    grid-template-columns:288px 1fr;
+    min-height:100vh;
+    max-width:1180px;
+    margin:0 auto;
+  }
+
+  /* ---------- Sidebar / brief stub ---------- */
+  .stub{
+    background:var(--ink);
+    color:var(--paper);
+    padding:28px 22px 22px;
+    display:flex;
+    flex-direction:column;
+    min-height:100vh;
+  }
+  .stub-head{ margin-bottom:22px; }
+  .stub-kicker{
+    font-family:var(--font-mono);
+    font-size:11px;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    color:#8B96AE;
+    margin:0 0 6px;
+  }
+  .stub-number{
+    font-family:var(--font-mono);
+    font-size:20px;
+    letter-spacing:.04em;
+    margin:0 0 14px;
+    color:var(--paper);
+  }
+  .stub-campaign{
+    font-family:var(--font-display);
+    font-size:17px;
+    font-weight:600;
+    line-height:1.25;
+    margin:0;
+    color:#fff;
+    word-break:break-word;
+  }
+  .stub-campaign.is-placeholder{ color:#7B879F; font-weight:400; font-style:italic; }
+
+  .stub-list{ list-style:none; margin:6px 0 0; padding:0; flex:1; }
+  .stub-item{ border-top:1px dashed rgba(255,255,255,.18); }
+  .stub-item:last-child{ border-bottom:1px dashed rgba(255,255,255,.18); }
+  .stub-btn{
+    width:100%;
+    background:none;
+    border:0;
+    text-align:left;
+    padding:11px 4px 11px 0;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    cursor:pointer;
+    color:#B9C2D6;
+  }
+  .stub-btn:disabled{ cursor:not-allowed; color:#5A6478; }
+  .stub-item.is-current .stub-btn{ color:#fff; }
+  .stub-item.is-done .stub-btn{ color:#fff; }
+  .stub-mark{
+    flex:0 0 20px; height:20px; border-radius:50%;
+    border:1px solid #5A6478;
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--font-mono); font-size:10px; color:#8B96AE;
+  }
+  .stub-item.is-current .stub-mark{ border-color:#fff; color:#fff; }
+  .stub-item.is-done .stub-mark{ background:var(--green); border-color:var(--green); color:#fff; }
+  .stub-label{ font-size:13.5px; letter-spacing:.01em; }
+  .stub-idx{ font-family:var(--font-mono); font-size:10px; color:#6B7690; margin-right:2px; }
+
+  .stamp-area{
+    margin-top:18px; padding-top:18px;
+    border-top:1px dashed rgba(255,255,255,.18);
+    min-height:96px;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .stamp{
+    font-family:var(--font-display);
+    font-weight:700;
+    font-size:15px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    border:3px solid currentColor;
+    border-radius:6px;
+    padding:9px 14px;
+    transform:rotate(-6deg);
+    text-align:center;
+    line-height:1.3;
+  }
+  @media (prefers-reduced-motion: no-preference){ .stamp{ transition:transform .25s ease, opacity .25s ease; } }
+  .stamp.cleared{ color:var(--green); }
+  .stamp.hold{ color:var(--red); }
+  .stamp.pending{ color:#6B7690; border-style:dashed; font-weight:500; letter-spacing:.1em; transform:rotate(0deg); }
+
+  .draft-tools{ display:flex; gap:14px; margin-top:16px; font-family:var(--font-mono); font-size:11px; }
+  .draft-tools button{ background:none; border:0; padding:0; color:#8B96AE; text-decoration:underline; cursor:pointer; }
+  .draft-tools button:hover{ color:#fff; }
+  .save-toast{ font-family:var(--font-mono); font-size:11px; color:var(--green); height:14px; margin-top:8px; }
+
+  /* ---------- Main stage ---------- */
+  .stage{ background:var(--paper); padding:40px 56px 100px; }
+  .stage-top{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom:6px; }
+  .step-index{ font-family:var(--font-mono); font-size:12px; color:var(--ink-soft); letter-spacing:.06em; }
+  .step-title{
+    font-family:var(--font-display);
+    font-size:29px;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:.02em;
+    margin:2px 0 30px;
+  }
+
+  .field{ margin-bottom:22px; max-width:560px; }
+  .field label{
+    display:block;
+    font-family:var(--font-mono);
+    font-size:11.5px;
+    letter-spacing:.05em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    margin-bottom:7px;
+  }
+  .req{ color:var(--red); margin-left:3px; }
+  .field input[type=text], .field input[type=url], .field input[type=date], .field input[type=number], .field input[type=file], .field textarea{
+    width:100%;
+    border:1px solid var(--rule);
+    background:var(--card);
+    border-radius:var(--radius);
+    padding:11px 12px;
+    font-size:14.5px;
+    color:var(--ink);
+  }
+  .field input[type=file]{ padding:9px 10px; font-size:13px; }
+  .field textarea{ min-height:88px; resize:vertical; line-height:1.5; }
+  .field .hint{ font-size:12px; color:var(--ink-soft); margin-top:6px; }
+  .attach-list{ list-style:none; font-size:12.5px; margin:8px 0 0; padding:0; color:var(--ink-soft); }
+  .attach-list li{ display:flex; justify-content:space-between; align-items:center; gap:12px; padding:6px 0; border-bottom:1px solid var(--paper-alt); }
+  .attach-list li:last-child{ border-bottom:0; }
+
+  .field-head{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom:7px; }
+  .field-head label{ margin-bottom:0; }
+  .char-count{ font-family:var(--font-mono); font-size:11px; color:var(--ink-soft); flex:0 0 auto; }
+  .char-count.is-over{ color:var(--red); font-weight:600; }
+  .warn-text{ color:var(--red); font-size:12px; margin:6px 0 0; }
+  .warn-text.is-hidden{ display:none; }
+
+  .choice-row{ display:flex; gap:10px; margin-bottom:6px; }
+  .choice-btn{
+    border:1px solid var(--rule);
+    background:var(--card);
+    padding:10px 22px;
+    border-radius:var(--radius);
+    cursor:pointer;
+    font-size:14px;
+    font-weight:500;
+  }
+  .choice-btn.is-active{ background:var(--ink); border-color:var(--ink); color:#fff; }
+  .choice-btn:hover:not(.is-active){ border-color:var(--ink); }
+
+  .question{ max-width:560px; margin-bottom:26px; }
+  .question > p.qtext{ font-size:15.5px; font-weight:500; margin:0 0 12px; }
+
+  .banner{ max-width:560px; border-radius:var(--radius); padding:14px 16px; font-size:13.5px; line-height:1.5; margin:4px 0 26px; }
+  .banner.amber{ background:var(--amber-soft); border:1px solid #DEC585; color:#7A5A18; }
+  .banner.red{ background:var(--red-soft); border:1px solid #E3B6AE; color:#8A281E; }
+  .banner.green{ background:var(--green-soft); border:1px solid #B9D6C4; color:#1E4A35; }
+  .banner strong{ display:block; font-family:var(--font-display); text-transform:uppercase; letter-spacing:.03em; font-size:12px; margin-bottom:4px; }
+
+  .card{ background:var(--card); border:1px solid var(--rule); border-radius:var(--radius); padding:20px 22px; max-width:640px; margin-bottom:16px; }
+  .card-head{ display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+  .card-head h3{ font-family:var(--font-display); font-size:15px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; margin:0; }
+  .link-btn{ background:none; border:0; cursor:pointer; font-family:var(--font-mono); font-size:11.5px; color:var(--red); text-decoration:underline; padding:0; }
+  .add-btn{ background:none; border:1px dashed var(--ink); border-radius:var(--radius); padding:9px 16px; font-size:13px; cursor:pointer; max-width:640px; }
+  .add-btn:hover{ background:var(--paper-alt); }
+
+  .checklist{ display:grid; grid-template-columns:1fr 1fr; gap:8px 20px; max-width:640px; margin-bottom:6px; }
+  .check-row{ display:flex; align-items:center; gap:9px; font-size:14px; padding:6px 0; }
+  .check-row input{ width:16px; height:16px; accent-color:var(--ink); }
+
+  .sub-select{ margin:6px 0 14px; padding:12px 14px; background:var(--paper-alt); border-radius:var(--radius); max-width:280px; }
+  .sub-label{ font-family:var(--font-mono); font-size:10.5px; text-transform:uppercase; letter-spacing:.05em; color:var(--ink-soft); margin:0 0 8px; }
+
+  .msg-two-col{ display:grid; grid-template-columns:1fr 1fr; gap:14px 18px; }
+  @media (max-width:760px){ .msg-two-col{ grid-template-columns:1fr; } }
+
+  .tab-row{ display:flex; gap:8px; align-items:center; margin-bottom:8px; }
+  .tab-row input{ flex:1; }
+
+  .nav-bar{
+    max-width:640px;
+    display:flex; justify-content:space-between; align-items:center;
+    margin-top:12px; padding-top:22px;
+    border-top:1px solid var(--rule);
+  }
+  .btn{
+    font-family:var(--font-display);
+    text-transform:uppercase;
+    letter-spacing:.05em;
+    font-size:13.5px;
+    font-weight:600;
+    padding:12px 26px;
+    border-radius:var(--radius);
+    cursor:pointer;
+    border:1px solid var(--ink);
+  }
+  .btn-primary{ background:var(--ink); color:#fff; }
+  .btn-primary:disabled{ background:#B9C2D6; border-color:#B9C2D6; cursor:not-allowed; }
+  .btn-ghost{ background:none; color:var(--ink); }
+  .btn-submit{ background:var(--green); border-color:var(--green); color:#fff; }
+  .btn-submit:disabled{ background:#B9C2D6; border-color:#B9C2D6; cursor:not-allowed; }
+
+  .done-screen{ max-width:640px; }
+  .done-stamp{
+    display:inline-block;
+    font-family:var(--font-display);
+    font-weight:700;
+    font-size:22px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    border:4px solid var(--green);
+    color:var(--green);
+    border-radius:8px;
+    padding:14px 22px;
+    transform:rotate(-4deg);
+    margin-bottom:22px;
+  }
+  .summary-box{
+    background:var(--card);
+    border:1px solid var(--rule);
+    border-radius:var(--radius);
+    padding:20px 22px;
+    max-height:400px;
+    overflow:auto;
+    margin-bottom:20px;
+  }
+  .summary-head{ font-family:var(--font-display); font-weight:700; font-size:15px; margin:0 0 4px; }
+  .summary-sub{ font-family:var(--font-mono); font-size:11.5px; color:var(--ink-soft); margin:0 0 16px; }
+  .summary-section{ margin-bottom:14px; }
+  .summary-section:last-child{ margin-bottom:0; }
+  .summary-title{ font-family:var(--font-body); font-weight:700; font-size:13px; text-transform:uppercase; letter-spacing:.04em; margin:0 0 6px; }
+  .summary-line{ font-family:var(--font-mono); font-size:12.5px; line-height:1.6; margin:0 0 2px; }
+
+  @media (max-width:860px){
+    .shell{ grid-template-columns:1fr; }
+    .stub{ min-height:auto; }
+    .stub-list{ display:flex; overflow-x:auto; gap:4px; padding-bottom:4px; }
+    .stub-item{ border-top:0; flex:0 0 auto; }
+    .stub-item:last-child{ border-bottom:0; }
+    .stub-btn{ white-space:nowrap; padding:8px 10px; }
+    .stamp-area{ display:none; }
+    .stage{ padding:28px 20px 70px; }
+    .checklist{ grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="stub" id="stub"></aside>
+  <main class="stage" id="stage"></main>
+</div>
+
+<script>
+(function(){
+
+  var STEP_LABELS = ["Basics","Timing","Stakeholders","Media schedule","Messages","Deliverables","Resources","Legal sign-off"];
+
+  var DELIVERABLE_OPTIONS = [
+    {key:'webBanners', label:'Web banners', subOptions:[{key:'webBannersSme',label:'SME'},{key:'webBannersConsumer',label:'Consumer'}]},
+    {key:'meta', label:'Meta'},
+    {key:'tiktok', label:'TikTok'},
+    {key:'display', label:'Display'},
+    {key:'pmax', label:'PMAX'},
+    {key:'demandGen', label:'Demand Gen'},
+    {key:'hiImpact', label:'Hi impact'},
+    {key:'ctv', label:'CTV'},
+    {key:'retailOOH', label:'Retail Out of Home (OOH)'},
+    {key:'other', label:'Other'}
+  ];
+
+  function blankDeliverables(){
+    return {webBanners:false, webBannersSme:false, webBannersConsumer:false, meta:false, tiktok:false, display:false, pmax:false, demandGen:false, hiImpact:false, ctv:false, retailOOH:false, other:false, otherText:''};
+  }
+  function blankMessage(){
+    return {name:'', headline:'', subcopy:'', cta:'', terms:'', tabs:[''], deliverables: blankDeliverables()};
+  }
+  function blankPhase(){
+    return {name:'', liveDate:'', dispatchDate:'', dispatchManual:false};
+  }
+
+  function freshState(){
+    return {
+      briefNumber:null,
+      ownerName:'', campaignName:'', digiCampaignCode:'',
+      isPhased:null,
+      phases:[blankPhase()],
+      liveDate:'', dispatchDate:'', dispatchManual:false,
+      stakeholders:'',
+      hasMediaSchedule:null, mediaScheduleLink:'',
+      knowsDeliverables:null,
+      numMessages:1,
+      messages:[blankMessage(),blankMessage(),blankMessage(),blankMessage(),blankMessage(),blankMessage()],
+      imageFiles:'', figmaLink:'', otherAttachmentNames:[], otherResources:'',
+      legalSignedOff:null,
+      submitted:false
+    };
+  }
+
+  var state = freshState();
+  var currentStep = 0;
+  var maxReached = 0;
+
+  var STORE_KEY = 'creative-brief-draft';
+  var COUNTER_KEY = 'creative-brief-counter';
+
+  function setPath(obj, path, value){
+    var parts = path.split('.');
+    var cur = obj;
+    for(var i=0;i<parts.length-1;i++){ cur = cur[parts[i]]; }
+    cur[parts[parts.length-1]] = value;
+  }
+  function getPath(obj, path){
+    var parts = path.split('.');
+    var cur = obj;
+    for(var i=0;i<parts.length;i++){ cur = cur[parts[i]]; }
+    return cur;
+  }
+
+  function subtractBusinessDays(dateStr, n){
+    if(!dateStr) return '';
+    var d = new Date(dateStr + 'T00:00:00');
+    var count = 0;
+    while(count < n){
+      d.setDate(d.getDate()-1);
+      var day = d.getDay();
+      if(day !== 0 && day !== 6) count++;
+    }
+    return d.toISOString().slice(0,10);
+  }
+
+  async function getNextBriefNumber(){
+    var next = 1;
+    try{
+      var res = await window.storage.get(COUNTER_KEY, false);
+      if(res && res.value){ next = parseInt(res.value,10) || 1; }
+    }catch(err){ next = 1; }
+    try{ await window.storage.set(COUNTER_KEY, String(next+1), false); }catch(err){}
+    return 'CR-' + String(next).padStart(4,'0');
+  }
+
+  async function saveDraft(showToast){
+    try{
+      var res = await window.storage.set(STORE_KEY, JSON.stringify({state:state, currentStep:currentStep, maxReached:maxReached}), false);
+      if(showToast){
+        var t = document.getElementById('saveToast');
+        if(t){ t.textContent = 'Draft saved · ' + new Date().toLocaleTimeString(); }
+      }
+      return !!res;
+    }catch(err){
+      if(showToast){
+        var t2 = document.getElementById('saveToast');
+        if(t2){ t2.textContent = 'Could not save draft right now.'; }
+      }
+      return false;
+    }
+  }
+
+  function normalizeState(){
+    if(!state.digiCampaignCode) state.digiCampaignCode = '';
+    if(!state.otherAttachmentNames) state.otherAttachmentNames = [];
+    if(typeof state.dispatchManual !== 'boolean') state.dispatchManual = false;
+    (state.phases||[]).forEach(function(p){ if(typeof p.dispatchManual !== 'boolean') p.dispatchManual = false; });
+    while(state.messages.length < 6){ state.messages.push(blankMessage()); }
+    state.messages.forEach(function(m){
+      if(typeof m.name !== 'string') m.name = '';
+      if(!m.tabs || !m.tabs.length) m.tabs = [''];
+      m.deliverables = Object.assign(blankDeliverables(), m.deliverables || {});
+    });
+  }
+
+  async function loadDraft(){
+    try{
+      var res = await window.storage.get(STORE_KEY, false);
+      if(res && res.value){
+        var parsed = JSON.parse(res.value);
+        if(parsed && parsed.state){
+          state = parsed.state;
+          currentStep = parsed.currentStep || 0;
+          maxReached = parsed.maxReached || 0;
+          normalizeState();
+          return true;
+        }
+      }
+    }catch(err){ /* no existing draft, start fresh */ }
+    return false;
+  }
+
+  async function resetDraft(){
+    if(!confirm('Clear this creative brief and start a new one? This cannot be undone.')) return;
+    try{ await window.storage.delete(STORE_KEY, false); }catch(err){}
+    state = freshState();
+    state.briefNumber = await getNextBriefNumber();
+    currentStep = 0;
+    maxReached = 0;
+    saveDraft(false);
+    renderAll();
+  }
+
+  /* ---------------- validators ---------------- */
+
+  function effectiveKnowsDeliverables(){
+    if(state.hasMediaSchedule === 'yes') return 'yes';
+    return state.knowsDeliverables;
+  }
+
+  function validateBasics(){ return !!(state.ownerName.trim() && state.campaignName.trim()); }
+
+  function validateTiming(){
+    if(state.isPhased === null) return false;
+    if(state.isPhased === 'yes'){
+      return state.phases.length>0 && state.phases.every(function(p){ return p.name.trim() && p.liveDate && p.dispatchDate; });
+    }
+    return !!(state.liveDate && state.dispatchDate);
+  }
+
+  function validateStakeholders(){ return state.stakeholders.trim().length>0; }
+
+  function validateSchedule(){
+    if(state.hasMediaSchedule === null) return false;
+    if(state.hasMediaSchedule === 'yes') return state.mediaScheduleLink.trim().length>0;
+    return state.knowsDeliverables !== null;
+  }
+
+  function activeMessages(){ return state.messages.slice(0, state.numMessages); }
+
+  function validateMessages(){
+    if(state.numMessages < 1) return false;
+    return activeMessages().every(function(m){ return m.headline.trim() && m.cta.trim(); });
+  }
+
+  function validateDeliverables(){
+    if(effectiveKnowsDeliverables() !== 'yes') return true;
+    var msgs = activeMessages();
+    var allHaveOne = msgs.every(function(m){
+      return Object.keys(m.deliverables).some(function(k){ return k !== 'otherText' && m.deliverables[k] === true; });
+    });
+    if(!allHaveOne) return false;
+    return true;
+  }
+
+  function validateResources(){ return true; }
+  function validateLegal(){ return state.legalSignedOff !== null; }
+
+  var VALIDATORS = [validateBasics, validateTiming, validateStakeholders, validateSchedule, validateMessages, validateDeliverables, validateResources, validateLegal];
+
+  /* ---------------- rendering: sidebar ---------------- */
+
+  function renderStub(){
+    var stub = document.getElementById('stub');
+    var html = '';
+    html += '<div class="stub-head">';
+    html += '<p class="stub-kicker">Campaign brief</p>';
+    html += '<p class="stub-number">' + (state.briefNumber || '\u2014') + '</p>';
+    html += state.campaignName.trim()
+      ? '<p class="stub-campaign">' + escapeHtml(state.campaignName) + '</p>'
+      : '<p class="stub-campaign is-placeholder">Untitled campaign</p>';
+    html += '</div>';
+
+    html += '<ul class="stub-list">';
+    STEP_LABELS.forEach(function(label, i){
+      var isDone = i < maxReached && VALIDATORS[i]();
+      var isCurrent = i === currentStep;
+      var reachable = i <= maxReached;
+      var cls = 'stub-item' + (isCurrent ? ' is-current' : '') + (isDone && !isCurrent ? ' is-done' : '');
+      html += '<li class="' + cls + '">';
+      html += '<button class="stub-btn" data-goto="' + i + '"' + (reachable ? '' : ' disabled') + '>';
+      html += '<span class="stub-mark">' + (isDone && !isCurrent ? '\u2713' : (i+1)) + '</span>';
+      html += '<span class="stub-label"><span class="stub-idx">' + String(i+1).padStart(2,'0') + '</span>' + label + '</span>';
+      html += '</button></li>';
+    });
+    html += '</ul>';
+
+    html += '<div class="stamp-area">' + stampMarkup() + '</div>';
+
+    html += '<div class="draft-tools">';
+    html += '<button id="saveNowBtn">Save draft</button>';
+    html += '<button id="resetBtn">Start over</button>';
+    html += '</div>';
+    html += '<div class="save-toast" id="saveToast"></div>';
+
+    stub.innerHTML = html;
+
+    stub.querySelectorAll('[data-goto]').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        var i = parseInt(btn.getAttribute('data-goto'), 10);
+        if(i <= maxReached){ currentStep = i; renderAll(); }
+      });
+    });
+    document.getElementById('saveNowBtn').addEventListener('click', function(){ saveDraft(true); });
+    document.getElementById('resetBtn').addEventListener('click', resetDraft);
+  }
+
+  function stampMarkup(){
+    if(state.legalSignedOff === 'yes'){ return '<div class="stamp cleared">Legal<br>cleared</div>'; }
+    if(state.legalSignedOff === 'no'){ return '<div class="stamp hold">On<br>hold</div>'; }
+    if(currentStep >= 4){ return '<div class="stamp pending">Pending<br>legal review</div>'; }
+    return '<div class="stamp pending">In<br>progress</div>';
+  }
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];
+    });
+  }
+
+  /* ---------------- rendering: stage ---------------- */
+
+  function renderAll(){ renderStub(); renderStage(); }
+
+  function renderStage(){
+    var stage = document.getElementById('stage');
+    if(state.submitted){ stage.innerHTML = doneScreenHtml(); bindDoneScreen(); return; }
+
+    var body = STEP_RENDERERS[currentStep]();
+    var html = '';
+    html += '<div class="stage-top"><span class="step-index">STEP ' + String(currentStep+1).padStart(2,'0') + ' / 08</span></div>';
+    html += '<h1 class="step-title">' + STEP_LABELS[currentStep] + '</h1>';
+    html += '<div id="stepBody">' + body + '</div>';
+    html += navBarHtml();
+    stage.innerHTML = html;
+
+    bindStepInputs();
+    bindDateAutoCalc();
+    bindNav();
+  }
+
+  function navBarHtml(){
+    var isLast = currentStep === 7;
+    var valid = VALIDATORS[currentStep]();
+    var html = '<div class="nav-bar">';
+    html += currentStep > 0 ? '<button class="btn btn-ghost" id="backBtn">Back</button>' : '<span></span>';
+    if(isLast){
+      if(state.legalSignedOff === 'yes'){
+        html += '<button class="btn btn-submit" id="submitBtn">Submit brief</button>';
+      } else {
+        html += '<button class="btn btn-ghost" id="saveProgressBtn">Save progress</button>';
+      }
+    } else {
+      html += '<button class="btn btn-primary" id="nextBtn"' + (valid ? '' : ' disabled') + '>Continue</button>';
+    }
+    html += '</div>';
+    return html;
+  }
+
+  function bindNav(){
+    var back = document.getElementById('backBtn');
+    if(back) back.addEventListener('click', function(){ currentStep--; renderAll(); });
+    var next = document.getElementById('nextBtn');
+    if(next) next.addEventListener('click', function(){
+      if(!VALIDATORS[currentStep]()) return;
+      currentStep = Math.min(7, currentStep+1);
+      maxReached = Math.max(maxReached, currentStep);
+      saveDraft(false);
+      renderAll();
+    });
+    var submitBtn = document.getElementById('submitBtn');
+    if(submitBtn) submitBtn.addEventListener('click', function(){
+      state.submitted = true;
+      saveDraft(false);
+      renderAll();
+    });
+    var saveProgressBtn = document.getElementById('saveProgressBtn');
+    if(saveProgressBtn) saveProgressBtn.addEventListener('click', function(){ saveDraft(true); });
+  }
+
+  function bindStepInputs(){
+    var body = document.getElementById('stepBody');
+
+    body.querySelectorAll('[data-bind]').forEach(function(node){
+      var path = node.getAttribute('data-bind');
+      node.addEventListener('input', function(){
+        setPath(state, path, node.value);
+        var limit = node.getAttribute('data-charlimit');
+        if(limit){
+          limit = parseInt(limit,10);
+          var uid = path.replace(/\./g,'-');
+          var len = node.value.length;
+          var countEl = document.getElementById('count-'+uid);
+          var warnEl = document.getElementById('warn-'+uid);
+          if(countEl){ countEl.textContent = len + ' / ' + limit; countEl.classList.toggle('is-over', len>limit); }
+          if(warnEl){
+            if(len>limit){
+              var over = len-limit;
+              warnEl.textContent = 'Reduce copy by ' + over + ' character' + (over===1?'':'s') + ' to fit the ' + limit + ' character limit.';
+              warnEl.classList.remove('is-hidden');
+            } else { warnEl.classList.add('is-hidden'); }
+          }
+        }
+        refreshNavOnly();
+      });
+    });
+
+    body.querySelectorAll('[data-toggle]').forEach(function(node){
+      node.addEventListener('click', function(){
+        setPath(state, node.getAttribute('data-toggle'), node.getAttribute('data-value'));
+        renderAll();
+      });
+    });
+
+    body.querySelectorAll('[data-check]').forEach(function(node){
+      node.addEventListener('change', function(){
+        setPath(state, node.getAttribute('data-check'), node.checked);
+        renderAll();
+      });
+    });
+
+    body.querySelectorAll('[data-action]').forEach(function(node){
+      node.addEventListener('click', function(){ handleAction(node.getAttribute('data-action'), node); });
+    });
+
+    var fileInput = document.getElementById('otherAttachmentsInput');
+    if(fileInput){
+      fileInput.addEventListener('change', function(){
+        state.otherAttachmentNames = Array.from(fileInput.files).map(function(f){ return f.name; });
+        renderAll();
+      });
+    }
+  }
+
+  function bindDateAutoCalc(){
+    document.querySelectorAll('[data-role="live-date"]').forEach(function(inp){
+      inp.addEventListener('change', function(){
+        setPath(state, inp.dataset.path, inp.value);
+        if(!getPath(state, inp.dataset.manualTarget)){
+          setPath(state, inp.dataset.dispatchTarget, subtractBusinessDays(inp.value, 5));
+        }
+        renderAll();
+      });
+    });
+    document.querySelectorAll('[data-role="dispatch-date"]').forEach(function(inp){
+      inp.addEventListener('input', function(){
+        setPath(state, inp.dataset.path, inp.value);
+        setPath(state, inp.dataset.manualTarget, true);
+        refreshNavOnly();
+      });
+    });
+  }
+
+  function refreshNavOnly(){
+    var stage = document.getElementById('stage');
+    var oldNav = stage.querySelector('.nav-bar');
+    if(oldNav){
+      var wrapper = document.createElement('div');
+      wrapper.innerHTML = navBarHtml();
+      oldNav.replaceWith(wrapper.firstChild);
+      bindNav();
+    }
+    var campaignEl = document.querySelector('.stub-campaign');
+    if(campaignEl){
+      if(state.campaignName.trim()){
+        campaignEl.textContent = state.campaignName;
+        campaignEl.classList.remove('is-placeholder');
+      } else {
+        campaignEl.textContent = 'Untitled campaign';
+        campaignEl.classList.add('is-placeholder');
+      }
+    }
+  }
+
+  function handleAction(action, node){
+    if(action === 'add-phase'){ state.phases.push(blankPhase()); renderAll(); }
+    if(action === 'remove-phase'){ state.phases.splice(parseInt(node.getAttribute('data-idx'),10),1); renderAll(); }
+    if(action === 'inc-messages'){ state.numMessages = Math.min(6, state.numMessages+1); renderAll(); }
+    if(action === 'dec-messages'){ state.numMessages = Math.max(1, state.numMessages-1); renderAll(); }
+    if(action === 'add-tab'){
+      var mi = parseInt(node.getAttribute('data-msg-idx'),10);
+      if(state.messages[mi].tabs.length < 2){ state.messages[mi].tabs.push(''); }
+      renderAll();
+    }
+    if(action === 'remove-tab'){
+      var mi2 = parseInt(node.getAttribute('data-msg-idx'),10);
+      var ti = parseInt(node.getAttribute('data-tab-idx'),10);
+      state.messages[mi2].tabs.splice(ti,1);
+      renderAll();
+    }
+    if(action === 'remove-attachment'){
+      var ai = parseInt(node.getAttribute('data-idx'),10);
+      state.otherAttachmentNames.splice(ai,1);
+      renderAll();
+    }
+  }
+
+  /* ---------------- step renderers ---------------- */
+
+  function yesNo(path, currentVal){
+    return '<div class="choice-row">' +
+      '<button type="button" class="choice-btn' + (currentVal==='yes' ? ' is-active' : '') + '" data-toggle="' + path + '" data-value="yes">Yes</button>' +
+      '<button type="button" class="choice-btn' + (currentVal==='no' ? ' is-active' : '') + '" data-toggle="' + path + '" data-value="no">No</button>' +
+      '</div>';
+  }
+
+  function charField(label, path, value, limit, hint){
+    var uid = path.replace(/\./g,'-');
+    var len = value.length;
+    var over = len > limit;
+    var h = '<div class="field">';
+    h += '<div class="field-head"><label>' + label + '</label><span class="char-count' + (over?' is-over':'') + '" id="count-'+uid+'">' + len + ' / ' + limit + '</span></div>';
+    h += '<input type="text" data-bind="'+path+'" data-charlimit="'+limit+'" value="'+escapeHtml(value)+'">';
+    h += '<p class="warn-text' + (over?'':' is-hidden') + '" id="warn-'+uid+'">' + (over ? ('Reduce copy by ' + (len-limit) + ' character' + ((len-limit)===1?'':'s') + ' to fit the ' + limit + ' character limit.') : '') + '</p>';
+    if(hint){ h += '<p class="hint">'+hint+'</p>'; }
+    h += '</div>';
+    return h;
+  }
+
+  var STEP_RENDERERS = [renderBasics, renderTiming, renderStakeholders, renderSchedule, renderMessages, renderDeliverables, renderResources, renderLegal];
+
+  function renderBasics(){
+    var h = '';
+    h += '<div class="field"><label>Campaign owner name<span class="req">*</span></label><input type="text" data-bind="ownerName" value="' + escapeHtml(state.ownerName) + '" placeholder="e.g. Priya Nair"></div>';
+    h += '<div class="field"><label>Campaign name<span class="req">*</span></label><input type="text" data-bind="campaignName" value="' + escapeHtml(state.campaignName) + '" placeholder="e.g. Spring Renewal Push"></div>';
+    h += '<div class="field"><label>Digi campaign code</label><input type="text" data-bind="digiCampaignCode" value="' + escapeHtml(state.digiCampaignCode) + '" placeholder="Optional"></div>';
+    return h;
+  }
+
+  function renderTiming(){
+    var h = '<div class="question"><p class="qtext">Is this a phased campaign?</p>' + yesNo('isPhased', state.isPhased) + '</div>';
+    if(state.isPhased === 'yes'){
+      state.phases.forEach(function(p, i){
+        h += '<div class="card"><div class="card-head"><h3>Phase ' + (i+1) + '</h3>' +
+          (state.phases.length>1 ? '<button class="link-btn" data-action="remove-phase" data-idx="'+i+'">Remove</button>' : '') +
+          '</div>';
+        h += '<div class="field"><label>Phase name</label><input type="text" data-bind="phases.'+i+'.name" value="'+escapeHtml(p.name)+'" placeholder="e.g. Teaser"></div>';
+        h += '<div class="msg-two-col">';
+        h += '<div class="field"><label>Live date</label><input type="date" data-role="live-date" data-path="phases.'+i+'.liveDate" data-dispatch-target="phases.'+i+'.dispatchDate" data-manual-target="phases.'+i+'.dispatchManual" value="'+p.liveDate+'"></div>';
+        h += '<div class="field"><label>Dispatch date</label><input type="date" data-role="dispatch-date" data-path="phases.'+i+'.dispatchDate" data-manual-target="phases.'+i+'.dispatchManual" value="'+p.dispatchDate+'">';
+        h += '<p class="hint">Digital dispatch date should be no less than 5 business days unless pre-agreed with Digi Media.</p></div>';
+        h += '</div></div>';
+      });
+      h += '<button type="button" class="add-btn" data-action="add-phase">+ Add another phase</button>';
+    } else if(state.isPhased === 'no'){
+      h += '<div class="msg-two-col" style="max-width:560px">';
+      h += '<div class="field"><label>Campaign live date</label><input type="date" data-role="live-date" data-path="liveDate" data-dispatch-target="dispatchDate" data-manual-target="dispatchManual" value="'+state.liveDate+'"></div>';
+      h += '<div class="field"><label>Dispatch date</label><input type="date" data-role="dispatch-date" data-path="dispatchDate" data-manual-target="dispatchManual" value="'+state.dispatchDate+'">';
+      h += '<p class="hint">Digital dispatch date should be no less than 5 business days unless pre-agreed with Digi Media.</p></div>';
+      h += '</div>';
+    }
+    return h;
+  }
+
+  function renderStakeholders(){
+    return '<div class="field"><label>Supporting stakeholders (list all names)</label>' +
+      '<textarea data-bind="stakeholders" placeholder="One per line, or comma-separated">' + escapeHtml(state.stakeholders) + '</textarea>' +
+      '<p class="hint">Please only list key people who need to approve this campaign along the way.</p></div>';
+  }
+
+  function renderSchedule(){
+    var h = '<div class="question"><p class="qtext">Do you have a finalised and complete media schedule?</p>' + yesNo('hasMediaSchedule', state.hasMediaSchedule) + '</div>';
+    if(state.hasMediaSchedule === 'yes'){
+      h += '<div class="field"><label>Link to live media schedule</label><input type="url" data-bind="mediaScheduleLink" value="'+escapeHtml(state.mediaScheduleLink)+'" placeholder="https://..."></div>';
+    } else if(state.hasMediaSchedule === 'no'){
+      h += '<div class="question"><p class="qtext">Do you know what creative deliverables are required?</p>' + yesNo('knowsDeliverables', state.knowsDeliverables) + '</div>';
+      if(state.knowsDeliverables === 'no'){
+        h += '<div class="banner amber"><strong>Flagged for follow-up</strong>This creative brief doesn\u2019t yet have a confirmed media schedule or known deliverables. It will be marked for a follow-up before creative production can start \u2014 you can still keep drafting messaging below.</div>';
+      }
+    }
+    return h;
+  }
+
+  function renderMessages(){
+    var h = '<div class="field" style="max-width:260px"><label>No. of messages</label>';
+    h += '<div class="choice-row">';
+    h += '<button type="button" class="choice-btn" data-action="dec-messages">\u2212</button>';
+    h += '<span class="choice-btn is-active" style="cursor:default;min-width:44px;text-align:center;">' + state.numMessages + '</span>';
+    h += '<button type="button" class="choice-btn" data-action="inc-messages">+</button>';
+    h += '</div></div>';
+
+    activeMessages().forEach(function(m, i){
+      h += '<div class="card"><div class="card-head"><h3>Message ' + (i+1) + '</h3></div>';
+
+      h += '<div class="field"><label>Message name</label><input type="text" data-bind="messages.'+i+'.name" value="'+escapeHtml(m.name)+'">';
+      h += '<p class="hint">e.g. Gen Merch, Device-Brand etc.</p></div>';
+
+      h += charField('Headline', 'messages.'+i+'.headline', m.headline, 40);
+
+      h += '<div class="field"><label>Tab' + (m.tabs.length>1?'s':'') + '</label>';
+      m.tabs.forEach(function(t, ti){
+        h += '<div class="tab-row"><input type="text" data-bind="messages.'+i+'.tabs.'+ti+'" value="'+escapeHtml(t)+'">';
+        if(m.tabs.length>1){ h += '<button type="button" class="link-btn" data-action="remove-tab" data-msg-idx="'+i+'" data-tab-idx="'+ti+'">Remove</button>'; }
+        h += '</div>';
+      });
+      if(m.tabs.length<2){ h += '<button type="button" class="add-btn" style="padding:8px 14px;font-size:12.5px;" data-action="add-tab" data-msg-idx="'+i+'">+ Add second tab</button>'; }
+      h += '</div>';
+
+      h += charField('Subcopy', 'messages.'+i+'.subcopy', m.subcopy, 120);
+      h += charField('CTA', 'messages.'+i+'.cta', m.cta, 25);
+
+      h += '<div class="field" style="margin-bottom:0"><label>Terms</label><textarea data-bind="messages.'+i+'.terms">'+escapeHtml(m.terms)+'</textarea>';
+      h += '<p class="hint">Please supply the shortest possible version allowed by Legal.</p></div>';
+
+      h += '</div>';
+    });
+    return h;
+  }
+
+  function renderDeliverables(){
+    var eff = effectiveKnowsDeliverables();
+    if(eff !== 'yes'){
+      return '<div class="banner amber"><strong>Skipped</strong>You flagged that deliverables aren\u2019t confirmed yet, so this section is on hold. Come back once the media schedule and required assets are known \u2014 you can continue the rest of the brief for now.</div>';
+    }
+    var h = '';
+    activeMessages().forEach(function(m, i){
+      var nm = m.name.trim() ? m.name : ('Message ' + (i+1));
+      h += '<div class="card"><div class="card-head"><h3>' + escapeHtml(nm) + '</h3></div>';
+      h += '<div class="checklist">';
+      DELIVERABLE_OPTIONS.forEach(function(opt){
+        h += '<label class="check-row"><input type="checkbox" data-check="messages.'+i+'.deliverables.'+opt.key+'" '+(m.deliverables[opt.key]?'checked':'')+'>' + opt.label + '</label>';
+      });
+      h += '</div>';
+      if(m.deliverables.webBanners){
+        h += '<div class="sub-select"><p class="sub-label">Web banners \u2014 select audience</p>';
+        h += '<label class="check-row"><input type="checkbox" data-check="messages.'+i+'.deliverables.webBannersSme" '+(m.deliverables.webBannersSme?'checked':'')+'>SME</label>';
+        h += '<label class="check-row"><input type="checkbox" data-check="messages.'+i+'.deliverables.webBannersConsumer" '+(m.deliverables.webBannersConsumer?'checked':'')+'>Consumer</label>';
+        h += '</div>';
+      }
+      if(m.deliverables.other){
+        h += '<div class="field" style="margin-top:6px;margin-bottom:0"><label>Other \u2014 please specify</label><input type="text" data-bind="messages.'+i+'.deliverables.otherText" value="'+escapeHtml(m.deliverables.otherText)+'"></div>';
+      }
+      h += '</div>';
+    });
+    return h;
+  }
+
+  function renderResources(){
+    var h = '';
+    h += '<div class="field"><label>Image files</label><input type="text" data-bind="imageFiles" value="'+escapeHtml(state.imageFiles)+'" placeholder="Link to shared drive or asset folder"></div>';
+    h += '<div class="field"><label>Figma link</label><input type="url" data-bind="figmaLink" value="'+escapeHtml(state.figmaLink)+'" placeholder="https://figma.com/..."></div>';
+    h += '<div class="field"><label>Other attachments</label><input type="file" id="otherAttachmentsInput" multiple>';
+    h += '<p class="hint">Attach reference files here \u2014 file names are saved with this brief. For larger assets, share a folder link above.</p>';
+    if(state.otherAttachmentNames.length){
+      h += '<ul class="attach-list">' + state.otherAttachmentNames.map(function(n, ni){
+        return '<li><span>'+escapeHtml(n)+'</span><button type="button" class="link-btn" data-action="remove-attachment" data-idx="'+ni+'">Remove</button></li>';
+      }).join('') + '</ul>';
+    }
+    h += '</div>';
+    h += '<div class="field"><label>Other notes</label><textarea data-bind="otherResources" placeholder="Anything else that should be noted">'+escapeHtml(state.otherResources)+'</textarea></div>';
+    return h;
+  }
+
+  function renderLegal(){
+    var h = '<div class="question"><p class="qtext">Have all copy and terms been signed off by Legal?</p>' + yesNo('legalSignedOff', state.legalSignedOff) + '</div>';
+    if(state.legalSignedOff === 'no'){
+      h += '<div class="banner red"><strong>Submission on hold</strong>To submit, you\u2019ll need to get all copy and terms signed off by Legal. Your progress is saved, but this brief can\u2019t move to submission yet.</div>';
+    } else if(state.legalSignedOff === 'yes'){
+      h += '<div class="banner green"><strong>Cleared</strong>Legal has signed off. This brief is ready to submit.</div>';
+    }
+    return h;
+  }
+
+  /* ---------------- summary + done screen ---------------- */
+
+  function deliverableLabel(opt, m){
+    if(opt.key === 'webBanners'){
+      var aud = [];
+      if(m.deliverables.webBannersSme) aud.push('SME');
+      if(m.deliverables.webBannersConsumer) aud.push('Consumer');
+      return 'Web banners' + (aud.length ? ' (' + aud.join(', ') + ')' : '');
+    }
+    if(opt.key === 'other'){ return 'Other' + (m.deliverables.otherText ? ': ' + m.deliverables.otherText : ''); }
+    return opt.label;
+  }
+
+  function summaryData(){
+    var sections = [];
+
+    var timingLines = [];
+    if(state.isPhased === 'yes'){
+      state.phases.forEach(function(p,i){ timingLines.push('Phase '+(i+1)+': '+p.name+' \u2014 live '+p.liveDate+' \u00b7 dispatch '+p.dispatchDate); });
+    } else {
+      timingLines.push('Live date: ' + state.liveDate + '   Dispatch date: ' + state.dispatchDate);
+    }
+    sections.push({title:'Timing', lines: timingLines});
+
+    sections.push({title:'Stakeholders', lines:[state.stakeholders.replace(/\n/g,', ')]});
+
+    var scheduleLines = [];
+    if(state.hasMediaSchedule === 'yes'){ scheduleLines.push('Link: ' + state.mediaScheduleLink); }
+    else { scheduleLines.push('Not yet finalised. Deliverables known: ' + (state.knowsDeliverables==='yes' ? 'Yes' : 'No \u2014 flagged for follow-up')); }
+    sections.push({title:'Media schedule', lines: scheduleLines});
+
+    var msgLines = [];
+    activeMessages().forEach(function(m,i){
+      var nm = m.name.trim() ? m.name : 'Message '+(i+1);
+      msgLines.push(nm + ' \u2014 ' + m.headline);
+      var tabVals = m.tabs.filter(function(t){ return t.trim(); });
+      if(tabVals.length){ msgLines.push('  Tab(s): ' + tabVals.join(', ')); }
+      msgLines.push('  Subcopy: ' + m.subcopy);
+      msgLines.push('  CTA: ' + m.cta);
+      msgLines.push('  Terms: ' + m.terms);
+    });
+    sections.push({title:'Messages', lines: msgLines});
+
+    if(effectiveKnowsDeliverables() === 'yes'){
+      var delivLines = [];
+      activeMessages().forEach(function(m,i){
+        var nm = m.name.trim() ? m.name : 'Message '+(i+1);
+        var picked = DELIVERABLE_OPTIONS.filter(function(o){ return m.deliverables[o.key]; }).map(function(o){ return deliverableLabel(o,m); });
+        delivLines.push(nm + ': ' + (picked.join(', ') || 'none selected'));
+      });
+      sections.push({title:'Deliverables', lines: delivLines});
+    }
+
+    var resLines = [];
+    resLines.push('Image files: ' + (state.imageFiles || '\u2014'));
+    resLines.push('Figma: ' + (state.figmaLink || '\u2014'));
+    if(state.otherAttachmentNames.length){ resLines.push('Attachments: ' + state.otherAttachmentNames.join(', ')); }
+    resLines.push('Other notes: ' + (state.otherResources || '\u2014'));
+    sections.push({title:'Other resources', lines: resLines});
+
+    sections.push({title:'Legal', lines:['Signed off \u2014 cleared for submission']});
+
+    return sections;
+  }
+
+  function generateSummaryText(){
+    var lines = [];
+    lines.push(state.briefNumber + ' \u2014 ' + (state.campaignName || 'Untitled campaign'));
+    lines.push('Owner: ' + state.ownerName);
+    if(state.digiCampaignCode){ lines.push('Digi campaign code: ' + state.digiCampaignCode); }
+    lines.push('');
+    summaryData().forEach(function(sec){
+      lines.push(sec.title.toUpperCase());
+      sec.lines.forEach(function(l){ lines.push('  ' + l); });
+      lines.push('');
+    });
+    return lines.join('\n');
+  }
+
+  function generateSummaryHtml(){
+    var h = '<p class="summary-head">' + escapeHtml(state.briefNumber) + ' \u2014 ' + escapeHtml(state.campaignName || 'Untitled campaign') + '</p>';
+    h += '<p class="summary-sub">Owner: ' + escapeHtml(state.ownerName) + (state.digiCampaignCode ? ' &nbsp;\u00b7&nbsp; Digi campaign code: ' + escapeHtml(state.digiCampaignCode) : '') + '</p>';
+    summaryData().forEach(function(sec){
+      h += '<div class="summary-section"><p class="summary-title">' + escapeHtml(sec.title) + '</p>';
+      sec.lines.forEach(function(l){ h += '<p class="summary-line">' + escapeHtml(l) + '</p>'; });
+      h += '</div>';
+    });
+    return h;
+  }
+
+  function generatePdf(){
+    if(!(window.jspdf && window.jspdf.jsPDF)){ alert('The PDF library didn\u2019t load \u2014 try the .txt download instead.'); return; }
+    var doc = new window.jspdf.jsPDF({unit:'pt', format:'a4'});
+    var margin = 48, y = margin;
+    var pageHeight = doc.internal.pageSize.getHeight();
+    var pageWidth = doc.internal.pageSize.getWidth();
+    var maxWidth = pageWidth - margin*2;
+
+    function ensureSpace(lh){ if(y + lh > pageHeight - margin){ doc.addPage(); y = margin; } }
+
+    doc.setFont('helvetica','bold'); doc.setFontSize(16);
+    ensureSpace(22);
+    doc.text(state.briefNumber + ' \u2014 ' + (state.campaignName || 'Untitled campaign'), margin, y);
+    y += 22;
+
+    doc.setFont('helvetica','normal'); doc.setFontSize(10); doc.setTextColor(90,90,90);
+    var subLine = 'Owner: ' + state.ownerName + (state.digiCampaignCode ? '   \u00b7   Digi campaign code: ' + state.digiCampaignCode : '');
+    ensureSpace(16);
+    doc.text(subLine, margin, y);
+    y += 24;
+    doc.setTextColor(20,20,20);
+
+    summaryData().forEach(function(sec){
+      ensureSpace(18);
+      doc.setFont('helvetica','bold'); doc.setFontSize(12);
+      doc.text(sec.title, margin, y);
+      y += 15;
+      doc.setFont('helvetica','normal'); doc.setFontSize(10);
+      sec.lines.forEach(function(line){
+        var wrapped = doc.splitTextToSize(line, maxWidth);
+        wrapped.forEach(function(wline){
+          ensureSpace(13);
+          doc.text(wline, margin, y);
+          y += 13;
+        });
+      });
+      y += 9;
+    });
+
+    doc.save(state.briefNumber + '-brief.pdf');
+  }
+
+  function doneScreenHtml(){
+    var h = '<div class="done-screen">';
+    h += '<div class="done-stamp">Brief cleared</div>';
+    h += '<h1 class="step-title" style="margin-top:0">Submitted</h1>';
+    h += '<p style="max-width:520px;font-size:14.5px;line-height:1.6;margin-bottom:20px;">' + escapeHtml(state.briefNumber) + ' \u2014 A creative will be in touch shortly. Please check and download a copy of this brief for your reference.</p>';
+    h += '<div class="summary-box">' + generateSummaryHtml() + '</div>';
+    h += '<div class="nav-bar" style="border-top:0;padding-top:0;justify-content:flex-start;gap:14px;flex-wrap:wrap;">';
+    h += '<button class="btn btn-primary" id="downloadPdfBtn">Download brief (PDF)</button>';
+    h += '<button class="btn btn-ghost" id="downloadTxtBtn">Download brief (.txt)</button>';
+    h += '<button class="btn btn-ghost" id="editBtn">Edit brief</button>';
+    h += '</div></div>';
+    return h;
+  }
+
+  function bindDoneScreen(){
+    var pdfBtn = document.getElementById('downloadPdfBtn');
+    if(pdfBtn) pdfBtn.addEventListener('click', generatePdf);
+
+    var txtBtn = document.getElementById('downloadTxtBtn');
+    if(txtBtn) txtBtn.addEventListener('click', function(){
+      var blob = new Blob([generateSummaryText()], {type:'text/plain'});
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = state.briefNumber + '-brief.txt';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+
+    var edit = document.getElementById('editBtn');
+    if(edit) edit.addEventListener('click', function(){ state.submitted = false; currentStep = 7; renderAll(); });
+  }
+
+  /* ---------------- init ---------------- */
+
+  (async function init(){
+    var loaded = await loadDraft();
+    if(!loaded){
+      state.briefNumber = await getNextBriefNumber();
+      saveDraft(false);
+    }
+    renderAll();
+  })();
+
+})();
+</script>
+</body>
+</html>
